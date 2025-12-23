@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>N-Queens Game</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:linear-gradient(135deg,#1a002b,#2e004f);
+  color:white;
+}
+
+/* ---------- LOGIN ---------- */
+#login{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  text-align:left;
+}
+
+#loginBox{
+  width:700px;
+  background:#12001f;
+  padding:30px;
+  border-radius:15px;
+}
+
+#loginBox h1{
+  color:#7dc7ff;
+  text-align:center;
+}
+
+#loginBox h2{
+  color:#ff9cff;
+}
+
+#loginBox p{
+  line-height:1.6;
+}
+
+.startBtn{
+  display:block;
+  margin:20px auto;
+  padding:12px 40px;
+  font-size:20px;
+  background:hotpink;
+  border:none;
+  border-radius:25px;
+  cursor:pointer;
+}
+
+/* ---------- GAME ---------- */
+#game{display:none;}
+
+#top{
+  display:flex;
+  justify-content:space-between;
+  padding:10px;
+}
+
+#rules{color:#4da6ff;font-weight:bold;}
+#score{color:#8aff8a;font-size:18px;}
+#target{color:yellow;font-size:18px;}
+
+#board{
+  display:grid;
+  gap:6px;
+  margin:20px auto;
+  width:fit-content;
+}
+
+.cell{
+  width:44px;
+  height:44px;
+  background:#d6d6e6;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:22px;
+  font-weight:bold;
+  border-radius:6px;
+  cursor:pointer;
+}
+
+.ok{background:#2ecc71!important;}
+.bad{background:#e74c3c!important;}
+
+#hint{
+  text-align:center;
+  background:#9b59b6;
+  margin:auto;
+  padding:10px 20px;
+  width:fit-content;
+  border-radius:12px;
+  display:none;
+}
+
+#reason{
+  background:#2a153d;
+  color:#e0c3ff;
+  padding:12px;
+  height:140px;
+  overflow:auto;
+}
+
+/* ---------- CENTER RESULT ---------- */
+#result{
+  position:fixed;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  background:#160022;
+  padding:30px;
+  border-radius:15px;
+  display:none;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login">
+  <div id="loginBox">
+    <h1>Queens are placed</h1>
+    <h2>N-Queens Problem</h2>
+
+    <p><b>Problem Statement</b><br>
+    The N-Queens Problem is to place N queens on an N × N chessboard such that no two queens attack each other.</p>
+
+    <p><b>A queen can attack another queen if they are on:</b><br>
+    • The same row<br>
+    • The same column<br>
+    • The same diagonal</p>
+
+    <p><b>Concept Used: Backtracking</b><br>
+    Backtracking is used to try placing a queen, check safety, and remove it if unsafe.</p>
+
+    <p><b>Rules for a Safe Position</b><br>
+    • No queen in same column<br>
+    • No queen in left diagonal<br>
+    • No queen in right diagonal</p>
+
+    <button class="startBtn" onclick="startMenu()">▶ Start Game</button>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+
+<div id="top">
+  <div id="rules">
+    One Queen / Row<br>
+    No Column Conflict<br>
+    No Diagonal Conflict
+  </div>
+  <div id="target">Target Score: 100</div>
+  <div id="score">Score: 0</div>
+</div>
+
+<div style="text-align:center">
+  <button class="startBtn" onclick="singlePlayer()">Single Player</button>
+  <button class="startBtn" onclick="friendPlayer()">Compete with Friend</button>
+  <button class="startBtn" onclick="endGame()">End Game</button>
+</div>
+
+<div id="hint"></div>
+<div id="board"></div>
+<div id="reason">Game explanation will appear here…</div>
+
+</div>
+
+<!-- RESULT -->
+<div id="result"></div>
+
+<script>
+let N=8, board=[], score=0, target=100;
+let friend=false, turn=1, scores=[0,0];
+
+function startMenu(){
+  document.getElementById("login").style.display="none";
+  document.getElementById("game").style.display="block";
+}
+
+function createBoard(){
+  board=[];
+  const b=document.getElementById("board");
+  b.innerHTML="";
+  b.style.gridTemplateColumns=`repeat(${N},44px)`;
+  for(let i=0;i<N;i++){
+    board[i]=[];
+    for(let j=0;j<N;j++){
+      let c=document.createElement("div");
+      c.className="cell";
+      c.onclick=()=>move(i,j);
+      b.appendChild(c);
+      board[i][j]=c;
+    }
+  }
+}
+
+function singlePlayer(){
+  friend=false;
+  score=0;
+  document.getElementById("score").innerText="Score: 0";
+  document.getElementById("reason").innerHTML="";
+  createBoard();
+}
+
+function friendPlayer(){
+  friend=true;
+  scores=[0,0];
+  turn=1;
+  document.getElementById("score").innerText="P1:0 | P2:0";
+  document.getElementById("reason").innerHTML="";
+  createBoard();
+}
+
+function move(r,c){
+  if(board[r][c].innerText==="Q") return;
+  let conflict=check(r,c);
+  if(conflict){
+    board[r][c].classList.add("bad");
+    showHint(conflict);
+    log("Wrong move: "+conflict);
+    if(!friend) score-=5;
+    setTimeout(()=>board[r][c].classList.remove("bad"),500);
+  }else{
+    board[r][c].innerText="Q";
+    board[r][c].classList.add("ok");
+    log("Correct move");
+    if(friend){
+      scores[turn-1]+=10;
+      turn=turn===1?2:1;
+      document.getElementById("score").innerText=
+        `P1:${scores[0]} | P2:${scores[1]}`;
+    }else{
+      score+=10;
+      document.getElementById("score").innerText="Score: "+score;
+      if(score>=target) finish("🎉 Target Achieved!");
+    }
+  }
+}
+
+function check(r,c){
+  for(let i=0;i<N;i++)
+    if(board[i][c].innerText==="Q") return "Same Column Conflict";
+  for(let i=r,j=c;i>=0&&j>=0;i--,j--)
+    if(board[i][j].innerText==="Q") return "Left Diagonal Conflict";
+  for(let i=r,j=c;i>=0&&j<N;i--,j++)
+    if(board[i][j].innerText==="Q") return "Right Diagonal Conflict";
+  return null;
+}
+
+function showHint(t){
+  const h=document.getElementById("hint");
+  h.innerText=t;
+  h.style.display="block";
+  setTimeout(()=>h.style.display="none",1200);
+}
+
+function log(t){
+  const r=document.getElementById("reason");
+  r.innerHTML+="<br>"+t;
+  r.scrollTop=r.scrollHeight;
+}
+
+function endGame(){
+  finish("Game Ended by User");
+}
+
+function finish(msg){
+  document.getElementById("result").style.display="block";
+  document.getElementById("result").innerHTML=
+    `<h2>${msg}</h2>
+     <p>Final Score: ${friend ? scores.join(" vs ") : score}</p>
+     <button class="startBtn" onclick="location.reload()">Restart</button>`;
+}
+</script>
+
+</body>
+</html>
